@@ -139,7 +139,16 @@ jobs:
             cd /opt/incidentflow || mkdir -p /opt/incidentflow && cd /opt/incidentflow
             docker compose pull
             docker compose up -d --remove-orphans
-            # Wait for backend to be ready before running migrations
-            timeout 60s bash -c 'until docker compose exec -T backend python -c "import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")"; do sleep 5; done'
+            
+            echo "Waiting for backend readiness..."
+            for i in {1..12}; do
+              if docker compose exec -T backend python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" > /dev/null 2>&1; then
+                echo "Backend is up!"
+                break
+              fi
+              echo "Waiting... ($i/12)"
+              sleep 5
+            done
+
             docker compose exec -T backend alembic upgrade head
-            echo "Deployment complete at $(date)"
+            echo "Deployment finished at $(date)"
