@@ -8,7 +8,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  # Image name will be lowercased in a step to avoid build errors
 
 jobs:
   # ─── Backend Tests ───────────────────────────────────────────
@@ -22,11 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: pip
+          cache-dependency-path: backend/requirements.txt
 
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -45,10 +46,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -81,11 +82,15 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Lowercase image name
+        id: image-name
+        run: echo "name=${GITHUB_REPOSITORY,,}" >> ${GITHUB_OUTPUT}
+
       - name: Extract metadata for backend
         id: meta-backend
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend
+          images: ${{ env.REGISTRY }}/${{ steps.image-name.outputs.name }}-backend
 
       - name: Build and push backend image
         uses: docker/build-push-action@v5
@@ -101,7 +106,7 @@ jobs:
         id: meta-frontend
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend
+          images: ${{ env.REGISTRY }}/${{ steps.image-name.outputs.name }}-frontend
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v5
@@ -131,8 +136,10 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
-            cd /opt/incidentflow
+            cd /opt/incidentflow || mkdir -p /opt/incidentflow && cd /opt/incidentflow
             docker compose pull
             docker compose up -d --remove-orphans
+            # Wait for backend to be ready before running migrations
+            timeout 60s bash -c 'until docker compose exec -T backend python -c "import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")"; do sleep 5; done'
             docker compose exec -T backend alembic upgrade head
             echo "Deployment complete at $(date)"
