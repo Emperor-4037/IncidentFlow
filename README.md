@@ -8,23 +8,16 @@ IncidentFlow centralizes incident intake, classification, assignment, tracking, 
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                      Frontend (React)                    │
-│  - Dashboard │ Incidents │ Detail │ Create │ Users       │
-│  Served by nginx • proxies /api/* to backend            │
-└──────────────────────┬──────────────────────────────────┘
-                       │ HTTP / REST API
-┌──────────────────────▼──────────────────────────────────┐
-│                 Backend (FastAPI)                        │
-│  /api/v1/auth │ /incidents │ /users │ /dashboard        │
-│  JWT Auth │ RBAC │ Background Tasks │ Async SQLAlchemy  │
-└──────────────────────┬──────────────────────────────────┘
-                       │ asyncpg
-┌──────────────────────▼──────────────────────────────────┐
-│               PostgreSQL 16                              │
-│  users │ incidents │ comments │ audit_logs               │
-└─────────────────────────────────────────────────────────┘
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    Frontend["Frontend (React)<br/>Dashboard | Incidents | Detail | Create | Users"]
+    Backend["Backend (FastAPI)<br/>/api/v1/auth | /incidents | /users | /dashboard"]
+    DB[("PostgreSQL 16<br/>users | incidents | comments | audit_logs")]
+
+    Frontend -- "HTTP / REST API (nginx proxy)" --> Backend
+    Backend -- "asyncpg" --> DB
 ```
 
 **Directory layout**
@@ -248,19 +241,18 @@ Rollback: `alembic downgrade -1`
 
 ---
 
-## Feature Overview
+## ✨ Features Overview
 
-- ✅ **JWT Authentication** with role-based access control (Admin / Responder / Viewer)
-- ✅ **Incident lifecycle** – create, update status/severity, assign responders, resolve
-- ✅ **Comments & timeline** – combined audit log + comment feed per incident
-- ✅ **Search & filter** – filter by status, severity, assignee, or free-text search
-- ✅ **Dashboard** – open/investigating/resolved counts + severity breakdown
-- ✅ **Audit trail** – every status change, severity change, and comment logged
-- ✅ **Background notifications** – pluggable service (console → Slack/email/PagerDuty)
-- ✅ **Health check** – `GET /health` for load balancer / readiness probes
-- ✅ **API docs** – auto-generated Swagger UI at `/api/docs`
-- ✅ **Docker Compose** – one-command local setup
-- ✅ **CI/CD pipeline** – automated test, build, push, and deploy
+- 🔐 **JWT Authentication** with role-based access control (Admin / Responder / Viewer)
+- 🎫 **Incident lifecycle** – Create, update status/severity, assign responders, resolve
+- 💬 **Comments & timeline** – Combined audit log + comment feed per incident
+- 🔍 **Search & filter** – Filter by status, severity, assignee, or free-text search
+- 📊 **Dashboard** – Open/Investigating/Resolved counts + severity breakdown
+- 🏗️ **Audit trail** – Every status change, severity change, and comment logged
+- 🤖 **Background notifications** – Pluggable service (Console → Slack/Email/PagerDuty)
+- 🏥 **Health check** – `GET /health` for load balancer / readiness probes
+- 🐳 **Docker Compose** – One-command local setup
+- 🚀 **CI/CD pipeline** – Automated test, build, push, and deploy
 
 ---
 
